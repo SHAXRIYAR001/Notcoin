@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Coin Tap</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#08080c;--card:#17171f;--card2:#1f1f2a;--line:#2a2a38;
+  --gold:#ffd24a;--gold2:#f5a300;--text:#fff;--muted:#8b8ba3;--green:#37d67a;--red:#ff5b6b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  background:radial-gradient(ellipse at 50% 35%,#2b2108 0%,#0e0c07 40%,var(--bg) 75%)}
+main{flex:1;position:relative;overflow:hidden}
+.tab{position:absolute;inset:0;padding:12px 16px 12px;overflow-y:auto;display:none;flex-direction:column}
+.tab.active{display:flex}
+h1{font-size:26px;margin:6px 0 4px;text-align:center}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 16px}
+
+/* TAP SCREEN */
+.stats3{display:flex;gap:8px}
+.s3{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 8px;text-align:center}
+.s3 small{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
+.s3 b{font-size:13px;color:var(--gold)}
+.balance{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:16px}
+.balance .ci{width:44px;height:44px}
+.balance #coins{font-size:46px;font-weight:800;letter-spacing:-1px}
+.league{display:flex;justify-content:center;align-items:center;gap:6px;margin:4px auto 0;color:var(--gold);font-weight:600;font-size:14px;cursor:pointer}
+.lbar{height:8px;max-width:260px;width:100%;margin:8px auto 0;background:#26262f;border-radius:6px;overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .3s}
+.stage{flex:1;min-height:250px;position:relative;display:flex;justify-content:center;align-items:center}
+.halo{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,40,.28),transparent 68%)}
+.turbo .halo{background:radial-gradient(circle,rgba(255,70,50,.55),transparent 68%);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+#coin{position:relative;width:min(62vw,250px);height:min(62vw,250px);border-radius:50%;cursor:pointer;transition:transform .09s ease-out;
+  background:conic-gradient(from 210deg,#fff4b8,#ffd24a,#c77b00,#ffe07a,#fff4b8,#ffd24a,#c77b00,#ffe07a,#fff4b8);
+  box-shadow:0 14px 50px rgba(255,170,0,.4),inset 0 0 0 4px rgba(255,255,255,.35),inset 0 -12px 28px rgba(120,60,0,.55)}
+#coin::before{content:"";position:absolute;inset:11%;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#ffe98a,#f5a300 65%,#b86c00);
+  box-shadow:inset 0 6px 14px rgba(255,255,255,.55),inset 0 -8px 16px rgba(110,50,0,.5)}
+#coin svg{position:absolute;inset:27%;width:46%;height:46%;filter:drop-shadow(0 2px 0 rgba(255,255,255,.5))}
+.float{position:fixed;pointer-events:none;font-weight:800;font-size:30px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);animation:fly .9s ease-out forwards;z-index:60}
+@keyframes fly{to{transform:translateY(-130px);opacity:0}}
+.bottom{display:flex;align-items:center;gap:10px;padding-top:6px}
+.energy{flex:1}
+.energy .row{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:5px}
+.energy .row span:first-child{color:var(--gold)}
+.bar{height:12px;background:#26262f;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:8px}
+.boostbtn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+
+/* LISTS */
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;cursor:pointer}
+.item .ic{font-size:26px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:12px;flex:none}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-size:15px}
+.item .t small{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.item .go{color:var(--muted);font-size:18px}
+.item.off{opacity:.45;pointer-events:none}
+.item.done .go{color:var(--green)}
+.sec{font-size:15px;font-weight:700;margin:14px 0 8px}
+.mini{width:14px;height:14px;vertical-align:-2px}
+.btn{border:0;border-radius:14px;padding:13px;font-weight:800;font-size:15px;color:#1a1200;width:100%;background:linear-gradient(180deg,var(--gold),var(--gold2));cursor:pointer}
+.btn.dark{background:var(--card2);color:#fff;border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;font-size:11px;color:var(--muted)}
+.day b{display:block;font-size:12px;color:#fff;margin-top:2px}
+.day.on{border-color:var(--gold);background:#2a2208}
+.day.past{opacity:.5}
+.lg.cur{border-color:var(--gold);background:#2a2208}
+
+/* NAV */
+nav{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0b10;border-top:1px solid var(--line)}
+nav button{flex:1;background:var(--card);border:1px solid transparent;border-radius:14px;color:var(--muted);font-size:11px;padding:7px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
+nav button .e{font-size:20px}
+nav button.active{border-color:var(--gold);color:#fff;background:#221b07}
+
+/* SHEET */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;z-index:80}
+.sheet-bg.show{display:flex}
+.sheet{width:100%;background:#15151d;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;animation:up .25s ease-out;max-height:90%;overflow-y:auto}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet .big{font-size:60px}
+.sheet h3{margin:6px 0 4px;font-size:24px}
+.sheet p{color:var(--muted);margin:0 0 14px;font-size:14px}
+.sheet .price{display:flex;justify-content:center;align-items:center;gap:6px;font-size:22px;font-weight:800;margin-bottom:16px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 20px);transform:translateX(-50%) translateY(-30px);background:#262634;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:120;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="cg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f5a300"/><circle cx="32" cy="32" r="24" fill="#ffd24a"/><path d="M36 10 20 36h10l-3 18 17-28H34z" fill="#b86c00"/></symbol>
+  <symbol id="bolt" viewBox="0 0 64 64"><path d="M38 4 14 36h14l-4 24 26-34H34z" fill="#9a5600"/></symbol>
+</defs></svg>
+
+<div id="app">
+<main>
+  <!-- TAP -->
+  <section class="tab active" id="tab-tap">
+    <div class="stats3">
+      <div class="s3"><small>Bosish uchun</small><b id="sTap">+1</b></div>
+      <div class="s3"><small>Keyingi liga</small><b id="sNext">5K</b></div>
+      <div class="s3"><small>Soatiga</small><b id="sPph">+0</b></div>
+    </div>
+    <div class="balance"><svg class="ci"><use href="#cg"/></svg><span id="coins">0</span></div>
+    <div class="league" id="leagueBtn"><span id="lgName">🥉 Bronza</span> <span>›</span></div>
+    <div class="lbar"><i id="lgFill"></i></div>
+    <div class="stage" id="stage"><div class="halo"></div>
+      <div id="coin"><svg><use href="#bolt"/></svg></div>
+    </div>
+    <div class="bottom">
+      <div class="energy">
+        <div class="row"><span>⚡ <span id="enNow">1000</span> / <span id="enMax">1000</span></span><span id="turboTxt"></span></div>
+        <div class="bar"><i id="enFill"></i></div>
+      </div>
+      <button class="boostbtn" id="toBoost">🚀 Boost</button>
+    </div>
+  </section>
+
+  <!-- FRIENDS -->
+  <section class="tab" id="tab-friends">
+    <h1>Do'stlarni taklif qiling</h1>
+    <p class="sub">Siz ham, do'stingiz ham bonus oladi</p>
+    <div class="item" style="cursor:default"><div class="ic">🎁</div><div class="t"><b>Oddiy do'st</b><small><svg class="mini"><use href="#cg"/></svg> +5 000 ikkalangizga</small></div></div>
+    <div class="item" style="cursor:default"><div class="ic">⭐</div><div class="t"><b>Telegram Premium do'st</b><small><svg class="mini"><use href="#cg"/></svg> +25 000 ikkalangizga</small></div></div>
+    <div class="sec">Sizning havolangiz</div>
+    <div class="item" style="cursor:default"><div class="t"><small id="refLink" style="word-break:break-all"></small></div></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="inviteBtn">📤 Do'st taklif qilish</button><button class="btn dark" id="copyBtn" style="width:70px">📋</button></div>
+    <div class="sec">Takliflar: <span id="refCount">0</span></div>
+    <p class="sub" style="text-align:left">Taklif qilingan do'stlar ro'yxati va haqiqiy bonuslar server (bazasi) ulangandan keyin ishlaydi.</p>
+  </section>
+
+  <!-- EARN -->
+  <section class="tab" id="tab-earn">
+    <h1>Tanga ishlang</h1>
+    <p class="sub">Vazifalarni bajaring va mukofot oling</p>
+    <div class="sec" style="margin-top:0">Kunlik mukofot</div>
+    <div class="days" id="days"></div>
+    <button class="btn" id="dailyBtn">Bugungi mukofotni olish</button>
+    <div class="sec">Vazifalar</div>
+    <div id="tasks"></div>
+  </section>
+
+  <!-- BOOST -->
+  <section class="tab" id="tab-boost">
+    <h1>Boostlar</h1>
+    <p class="sub">Balansingiz</p>
+    <div class="balance" style="margin:-8px 0 8px"><svg class="ci" style="width:30px;height:30px"><use href="#cg"/></svg><span id="coins2" style="font-size:30px;font-weight:800">0</span></div>
+    <div class="sec">Kunlik boosterlar</div>
+    <div id="daily"></div>
+    <div class="sec">Boosterlar</div>
+    <div id="boosters"></div>
+    <button class="btn dark" id="resetBtn" style="margin-top:14px;color:var(--red)">🗑 Progressni o'chirish</button>
+  </section>
+
+  <!-- LEAGUES -->
+  <section class="tab" id="tab-leagues">
+    <button class="btn dark" id="backBtn" style="width:auto;align-self:flex-start;padding:8px 14px">‹ Orqaga</button>
+    <h1>Ligalar</h1>
+    <p class="sub">Jami topilgan: <b id="totalTxt" style="color:var(--gold)">0</b></p>
+    <div id="leagueList"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="tap"><span class="e">🪙</span>Tap</button>
+  <button data-tab="friends"><span class="e">👥</span>Do'stlar</button>
+  <button data-tab="earn"><span class="e">💰</span>Ishlash</button>
+  <button data-tab="boost"><span class="e">🚀</span>Boost</button>
+</nav>
+</div>
+
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ====== SOZLAMALAR (o'zingiznikiga almashtiring) ======
+  const BOT_USERNAME = 'YOUR_BOT_USERNAME';           // masalan: mening_tanga_bot
+  const CHANNEL_URL  = 'https://t.me/your_channel';   // kanalingiz havolasi
+  // =======================================================
+
+  const tg = window.Telegram && Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#08080c'); tg.setBackgroundColor('#08080c'); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} }
+  const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || { id: 'local' };
+  const startParam = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  const KEY = 'cointap_v3_' + user.id;
+
+  const LEAGUES = [
+    { n:'Bronza', e:'🥉', min:0 }, { n:'Kumush', e:'🥈', min:5e3 }, { n:'Oltin', e:'🥇', min:25e3 },
+    { n:'Platina', e:'💠', min:1e5 }, { n:'Olmos', e:'💎', min:1e6 }, { n:'Epik', e:'🔮', min:2e6 },
+    { n:'Afsonaviy', e:'🏆', min:1e7 }, { n:'Master', e:'🎖', min:5e7 }, { n:'Grandmaster', e:'👑', min:1e8 }, { n:'Lord', e:'🌟', min:1e9 },
+  ];
+  const DAILY_REWARDS = [500, 1000, 2500, 5000, 15000, 25000, 50000, 100000, 150000, 250000];
+  const BOOSTERS = [
+    { id:'tap',    ic:'👆', name:'Multitap',        desc:'Har bosishda +1 tanga ko\'proq', cost: l => 1000 * Math.pow(2, l), max: 20 },
+    { id:'energy', ic:'🔋', name:'Energiya limiti',  desc:'Maksimal energiya +500',         cost: l => 1000 * Math.pow(2, l), max: 20 },
+    { id:'regen',  ic:'⚡', name:'Tiklanish tezligi', desc:'Energiya tiklanishi +0.5/s',     cost: l => 2000 * Math.pow(2, l), max: 8 },
+    { id:'bot',    ic:'🤖', name:'Tap Bot',          desc:'Siz yo\'qligingizda tanga yig\'adi (3 soatgacha)', cost: l => 50000, max: 1 },
+  ];
+  const TASKS = [
+    { id:'ch',    ic:'📢', name:'Kanalimizga obuna bo\'ling', reward:5000, link:CHANNEL_URL },
+    { id:'tap100',ic:'👆', name:'100 marta bosing',           reward:1000, check:s=>s.taps>=100,  prog:s=>Math.min(s.taps,100)+'/100' },
+    { id:'tap5k', ic:'🔥', name:'5 000 marta bosing',         reward:10000,check:s=>s.taps>=5000, prog:s=>Math.min(s.taps,5000)+'/5000' },
+    { id:'silver',ic:'🥈', name:'Kumush ligaga yeting',       reward:5000, check:s=>s.total>=5e3, prog:s=>'' },
+    { id:'gold',  ic:'🥇', name:'Oltin ligaga yeting',        reward:15000,check:s=>s.total>=25e3,prog:s=>'' },
+    { id:'boost3',ic:'⚙️', name:'3 ta booster sotib oling',   reward:5000, check:s=>s.bought>=3,  prog:s=>Math.min(s.bought,3)+'/3' },
+    { id:'share', ic:'📤', name:'O\'yinni do\'stga yuboring', reward:2500, share:true },
+  ];
+
+  const today = () => new Date().toISOString().slice(0,10);
+  const fresh = () => ({
+    coins:0, total:0, taps:0, energy:1000,
+    up:{tap:0,energy:0,regen:0,bot:0}, bought:0, claimed:{},
+    streak:0, lastDaily:'', day:today(), turbo:3, full:3, turboUntil:0, lastSeen:Date.now(), refBonus:false, refs:0
+  });
+  let S;
+  try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||'{}')); S.up = Object.assign(fresh().up, S.up); } catch(e){ S = fresh(); }
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => { n=Math.floor(n); if(n>=1e9) return (n/1e9).toFixed(2)+'B'; if(n>=1e6) return (n/1e6).toFixed(2)+'M'; if(n>=1e4) return (n/1e3).toFixed(1)+'K'; return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); };
+  const full = n => Math.floor(n).toLocaleString('en-US').replace(/,/g,' ');
+  const turboOn = () => Date.now() < S.turboUntil;
+  const tapPower = () => (1 + S.up.tap) * (turboOn() ? 5 : 1);
+  const maxEn = () => 1000 + S.up.energy * 500;
+  const regen = () => 0.5 + S.up.regen * 0.5;
+  const pph = () => S.up.bot ? (1 + S.up.tap) * 1800 : 0;
+  const lgIdx = () => { let i=0; LEAGUES.forEach((l,k)=>{ if(S.total>=l.min) i=k; }); return i; };
+  const coinI = '<svg class="mini"><use href="#cg"/></svg>';
+
+  const save = () => { S.lastSeen = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+  const haptic = t => { try{ tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t||'light'); }catch(e){} };
+  const notif  = t => { try{ tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(t); }catch(e){} };
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2200); };
+  const add = n => { S.coins+=n; S.total+=n; };
+  const dayReset = () => { if(S.day!==today()){ S.day=today(); S.turbo=3; S.full=3; } };
+  dayReset();
+
+  // Sheet
+  function sheet(html){ $('sheet').innerHTML = html; $('sheetBg').classList.add('show'); }
+  function closeSheet(){ $('sheetBg').classList.remove('show'); }
+  $('sheetBg').addEventListener('click', e => { if(e.target.id==='sheetBg') closeSheet(); });
+  window.__close = closeSheet;
+
+  // Start param (taklif)
+  if (startParam && startParam.startsWith('ref_') && !S.refBonus && startParam !== 'ref_'+user.id) {
+    S.refBonus = true; add(5000);
+    setTimeout(() => sheet(`<div class="big">🎁</div><h3>Xush kelibsiz!</h3><p>Do'stingiz taklifi uchun bonus oldingiz</p><div class="price">${coinI.replace('mini','mini" style="width:26px;height:26px')} +5 000</div><button class="btn" onclick="__close()">Ajoyib!</button>`), 500);
+  }
+
+  // Offline
+  (function(){
+    const secs = Math.min((Date.now()-S.lastSeen)/1000, 3*3600);
+    S.energy = Math.min(maxEn(), S.energy + secs*regen());
+    const gain = pph()*secs/3600;
+    if (gain >= 1) { add(gain); setTimeout(() => sheet(`<div class="big">🤖</div><h3>Tap Bot ishladi!</h3><p>Siz yo'qligingizda tanga yig'di</p><div class="price">+${full(gain)}</div><button class="btn" onclick="__close()">Olish</button>`), 400); }
+  })();
+
+  // Tap
+  const coin = $('coin');
+  coin.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const p = tapPower();
+    if (S.energy < p) { haptic('rigid'); return; }
+    S.energy -= p; add(p); S.taps++;
+    haptic('light');
+    const r = coin.getBoundingClientRect();
+    const rx = ((r.top+r.height/2 - e.clientY)/r.height)*28, ry = ((e.clientX - r.left - r.width/2)/r.width)*28;
+    coin.style.transform = `perspective(500px) rotateX(${rx}deg) rotateY(${ry}deg) scale(.93)`;
+    setTimeout(()=>coin.style.transform='', 90);
+    const f = document.createElement('div'); f.className='float'; f.textContent='+'+p;
+    f.style.left = (e.clientX-16+(Math.random()*34-17))+'px'; f.style.top=(e.clientY-45)+'px';
+    document.body.appendChild(f); setTimeout(()=>f.remove(), 900);
+    checkLeague(); render();
+  });
+  coin.addEventListener('contextmenu', e=>e.preventDefault());
+
+  let lastL = lgIdx();
+  function checkLeague(){
+    const i = lgIdx();
+    if (i > lastL) { lastL = i; notif('success'); const L = LEAGUES[i];
+      sheet(`<div class="big">${L.e}</div><h3>Yangi liga!</h3><p>Siz endi "${L.n}" ligasidasiz</p><button class="btn" onclick="__close()">Davom etish</button>`); }
+  }
+
+  // Tabs
+  let current = 'tap';
+  function go(tab){
+    current = tab;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.id==='tab-'+tab));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+    haptic('light'); render(true);
+  }
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+  $('toBoost').onclick = () => go('boost');
+  $('leagueBtn').onclick = () => go('leagues');
+  $('backBtn').onclick = () => go('tap');
+
+  // Boost tab
+  function renderBoost(){
+    $('coins2').textContent = full(S.coins);
+    $('daily').innerHTML =
+      `<div class="item ${S.turbo<=0||turboOn()?'off':''}" data-d="turbo"><div class="ic">🚀</div><div class="t"><b>Turbo</b><small>x5 bosish, 20 soniya • ${S.turbo}/3</small></div><span class="go">›</span></div>` +
+      `<div class="item ${S.full<=0?'off':''}" data-d="full"><div class="ic">🔋</div><div class="t"><b>To'liq energiya</b><small>Energiyani 100% qiladi • ${S.full}/3</small></div><span class="go">›</span></div>`;
+    $('boosters').innerHTML = BOOSTERS.map(b => {
+      const l = S.up[b.id], mx = l >= b.max;
+      return `<div class="item ${mx?'done':''}" data-b="${b.id}"><div class="ic">${b.ic}</div><div class="t"><b>${b.name}</b><small>${mx?'Sotib olingan • '+l+'-daraja':coinI+fmt(b.cost(l))+' • '+l+'-daraja'}</small></div><span class="go">${mx?'✓':'›'}</span></div>`;
+    }).join('');
+    document.querySelectorAll('[data-d]').forEach(el => el.onclick = () => {
+      dayReset();
+      if (el.dataset.d==='turbo') {
+        if (S.turbo<=0 || turboOn()) return;
+        S.turbo--; S.turboUntil = Date.now()+20000; notif('success'); toast('🚀 Turbo yoqildi! 20 soniya x5'); go('tap');
+      } else {
+        if (S.full<=0) return;
+        S.full--; S.energy = maxEn(); notif('success'); toast('🔋 Energiya to\'ldirildi'); go('tap');
+      }
+    });
+    document.querySelectorAll('[data-b]').forEach(el => el.onclick = () => {
+      const b = BOOSTERS.find(x=>x.id===el.dataset.b), l = S.up[b.id];
+      if (l >= b.max) return;
+      const c = b.cost(l), ok = S.coins >= c;
+      sheet(`<div class="big">${b.ic}</div><h3>${b.name}</h3><p>${b.desc}</p><div class="price">${coinI.replace('mini','mini" style="width:24px;height:24px')} ${full(c)} • ${l+1}-daraja</div><button class="btn" id="buyB" ${ok?'':'disabled'}>${ok?'Sotib olish':'Tangangiz yetmaydi'}</button>`);
+      $('buyB').onclick = () => {
+        if (S.coins < c) return;
+        S.coins -= c; S.up[b.id]++; S.bought++;
+        if (b.id==='energy') S.energy = Math.min(maxEn(), S.energy+500);
+        notif('success'); closeSheet(); toast(b.name+' yaxshilandi!'); render(true);
+      };
+    });
+  }
+
+  // Earn tab
+  function shareUrl(){ return 'https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('🪙 Men bilan tanga yig\'ing va bonus oling!'); }
+  function refLink(){ return `https://t.me/${BOT_USERNAME}?start=ref_${user.id}`; }
+  function openShare(){ const u = shareUrl(); if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u,'_blank'); }
+
+  function renderEarn(){
+    const doneToday = S.lastDaily === today();
+    const y = new Date(Date.now()-864e5).toISOString().slice(0,10);
+    const nextDay = doneToday ? S.streak : (S.lastDaily===y ? S.streak : 0);
+    $('days').innerHTML = DAILY_REWARDS.map((r,i) => {
+      const cls = i < nextDay ? 'past' : (i === nextDay && !doneToday ? 'on' : '');
+      return `<div class="day ${cls}">Kun ${i+1}<b>${fmt(r)}</b></div>`;
+    }).join('');
+    $('dailyBtn').disabled = doneToday;
+    $('dailyBtn').textContent = doneToday ? '✅ Bugun olingan' : 'Bugungi mukofotni olish';
+    $('tasks').innerHTML = TASKS.map(t => {
+      const done = !!S.claimed[t.id];
+      const ready = !done && (t.link || t.share || t.check(S));
+      const info = done ? 'Bajarildi' : (t.check && !ready && t.prog(S) ? t.prog(S) : '');
+      return `<div class="item ${done?'done off':''} ${(!ready&&!done)?'off':''}" data-t="${t.id}"><div class="ic">${t.ic}</div><div class="t"><b>${t.name}</b><small>${coinI} +${fmt(t.reward)} ${info?'• '+info:''}</small></div><span class="go">${done?'✓':'›'}</span></div>`;
+    }).join('');
+    document.querySelectorAll('[data-t]').forEach(el => el.onclick = () => {
+      const t = TASKS.find(x=>x.id===el.dataset.t);
+      if (S.claimed[t.id]) return;
+      if (t.link) { if (tg && tg.openTelegramLink) tg.openTelegramLink(t.link); else window.open(t.link,'_blank'); setTimeout(()=>claim(t), 5000); toast('Tekshirilmoqda...'); return; }
+      if (t.share) { openShare(); setTimeout(()=>claim(t), 3000); return; }
+      if (t.check(S)) claim(t);
+    });
+  }
+  function claim(t){ if(S.claimed[t.id]) return; S.claimed[t.id]=true; add(t.reward); notif('success'); toast('+'+fmt(t.reward)+' tanga!'); checkLeague(); render(true); }
+  $('dailyBtn').onclick = () => {
+    if (S.lastDaily === today()) return;
+    const y = new Date(Date.now()-864e5).toISOString().slice(0,10);
+    S.streak = (S.lastDaily===y) ? S.streak+1 : 1;
+    const r = DAILY_REWARDS[Math.min(S.streak,10)-1];
+    S.lastDaily = today(); add(r); notif('success'); checkLeague();
+    sheet(`<div class="big">🎁</div><h3>Kunlik mukofot</h3><p>Ketma-ket kun: ${S.streak}</p><div class="price">+${full(r)}</div><button class="btn" onclick="__close()">Yaxshi</button>`);
+    render(true);
+  };
+
+  // Friends
+  $('refLink').textContent = refLink();
+  $('refCount').textContent = S.refs;
+  $('inviteBtn').onclick = openShare;
+  $('copyBtn').onclick = () => { try{ navigator.clipboard.writeText(refLink()); toast('Havola nusxalandi'); }catch(e){ toast(refLink()); } };
+
+  // Leagues
+  function renderLeagues(){
+    $('totalTxt').textContent = full(S.total);
+    const cur = lgIdx();
+    $('leagueList').innerHTML = LEAGUES.map((l,i) => `<div class="item lg ${i===cur?'cur':''}" style="cursor:default"><div class="ic">${l.e}</div><div class="t"><b>${l.n}</b><small>${coinI} ${i===0?'Boshlang\'ich':fmt(l.min)+' dan'}</small></div><span class="go">${i<=cur?'✓':''}</span></div>`).join('');
+  }
+
+  $('resetBtn').onclick = () => { if (confirm("Barcha progress o'chiriladi. Ishonchingiz komilmi?")) { localStorage.removeItem(KEY); location.reload(); } };
+
+  // Render
+  let lastHeavy = 0;
+  function render(force){
+    const i = lgIdx(), L = LEAGUES[i], N = LEAGUES[i+1];
+    $('coins').textContent = full(S.coins);
+    $('lgName').textContent = L.e+' '+L.n;
+    $('lgFill').style.width = (N ? Math.min(100,(S.total-L.min)/(N.min-L.min)*100) : 100)+'%';
+    $('sNext').textContent = N ? fmt(N.min) : 'MAX';
+    $('sTap').textContent = '+'+tapPower();
+    $('sPph').textContent = '+'+fmt(pph());
+    $('enNow').textContent = Math.floor(S.energy); $('enMax').textContent = maxEn();
+    $('enFill').style.width = (S.energy/maxEn()*100)+'%';
+    const on = turboOn();
+    $('stage').classList.toggle('turbo', on);
+    $('turboTxt').textContent = on ? '🔥 '+Math.ceil((S.turboUntil-Date.now())/1000)+'s' : '';
+    const now = Date.now();
+    if (force || now-lastHeavy>600) {
+      lastHeavy = now;
+      if (current==='boost') renderBoost();
+      if (current==='earn') renderEarn();
+      if (current==='leagues') renderLeagues();
+    }
+  }
+
+  setInterval(() => {
+    dayReset();
+    S.energy = Math.min(maxEn(), S.energy + regen() * 0.25);
+    if (pph()>0) { add(pph()/3600*0.25); checkLeague(); }
+    render();
+  }, 250);
+  setInterval(save, 2000);
+  document.addEventListener('visibilitychange', save);
+  window.addEventListener('pagehide', save);
+  render(true);
+})();
+</script>
+</body>
+</html>
